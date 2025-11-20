@@ -1,0 +1,37 @@
+import os
+import pandas as pd
+import requests
+import time
+
+# Parameters (update these as needed)
+excel_file = 'buildings_and_links.xlsx'  # Path to your Excel file
+sheet_name = 'Sheet1'                    # Excel sheet name
+id_col = 'BuildingID'                    # Column with building IDs
+link1_col = 'PDF_Link1'                  # Column for first PDF link
+link2_col = 'PDF_Link2'                  # Column for second PDF link
+save_folder = 'downloaded_pdfs'
+sleep_time = 3                           # Sleep time (seconds) between downloads
+
+# Create the folder if it doesn't exist
+os.makedirs(save_folder, exist_ok=True)
+
+# Load the Excel file
+df = pd.read_excel(excel_file, sheet_name=sheet_name)
+
+# Download PDFs with delay
+for idx, row in df.iterrows():
+    building_id = str(row[id_col])
+    pdf_urls = [row[link1_col], row[link2_col]]
+    filenames = [f"{building_id}_current.pdf", f"{building_id}_build.pdf"]
+
+    for url, filename in zip(pdf_urls, filenames):
+        try:
+            response = requests.get(url)
+            response.raise_for_status()
+            filepath = os.path.join(save_folder, filename)
+            with open(filepath, 'wb') as f:
+                f.write(response.content)
+            print(f"Downloaded: {filename}")
+        except Exception as e:
+            print(f"Failed for {building_id}: {e}")
+        time.sleep(2)  # Sleep between each download
